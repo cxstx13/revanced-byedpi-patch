@@ -2,7 +2,6 @@ package com.revanced.patches.youtube.network.dpi
 
 import app.revanced.patcher.extensions.InstructionExtensions.addInstruction
 import app.revanced.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.revanced.patcher.patch.Patch
 import app.revanced.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -15,10 +14,9 @@ import java.io.File
 private const val EXTENSION_CLASS = "Lcom/revanced/patches/youtube/network/dpi/ByeDpiNative;"
 
 @Suppress("unused")
-val byeDpiBypassPatch: Patch<*> = bytecodePatch(
+val byeDpiBypassPatch = bytecodePatch(
     name = "ByeDPI bypass",
-    description = "Integrates ByeDPI engine directly into YouTube process to bypass DPI without VpnService.",
-    use = true
+    description = "Integrates ByeDPI engine directly into YouTube process to bypass DPI without VpnService."
 ) {
     compatibleWith(
         "com.google.android.youtube"(
@@ -30,11 +28,11 @@ val byeDpiBypassPatch: Patch<*> = bytecodePatch(
 
     extendWith("extensions/extension.rve")
 
-    execute {
+    apply {
         var appHooked = false
         var quicPatchedCount = 0
 
-        classes.forEach { classDef ->
+        classDefs.forEach { classDef ->
             if (!appHooked && classDef.type.endsWith("YouTubeApplication;")) {
                 val mutableClass = proxy(classDef).mutableClass
                 val onCreate = mutableClass.methods.find {
@@ -88,7 +86,6 @@ val byeDpiBypassPatch: Patch<*> = bytecodePatch(
             throw Exception("Failed to find YouTubeApplication.onCreate()")
         }
 
-        // Копируем нативную библиотеку libbyedpi_hook.so в временную папку APK
         val stream = object {}.javaClass.getResourceAsStream("/lib/arm64-v8a/libbyedpi_hook.so")
             ?: throw Exception("Embedded libbyedpi_hook.so not found inside patch bundle!")
         val apkRoot = File(System.getProperty("java.io.tmpdir") ?: ".").walkTopDown()
