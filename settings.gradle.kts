@@ -19,7 +19,7 @@ dependencyResolutionManagement {
 if (file("morphe-patcher").exists()) {
     includeBuild("morphe-patcher") {
         dependencySubstitution {
-            substitute(module("app.morphe:morphe-patcher")).using(project(":patcher"))
+            substitute(module("app.morphe:morphe-patcher")).using(project(":"))
         }
     }
 }
