@@ -1,4 +1,4 @@
-name: Build ReVanced ByeDPI Patch
+name: Build Morphe ByeDPI Patch
 
 on:
   push:
@@ -39,7 +39,7 @@ jobs:
           mkdir -p app/src/main/resources/lib/arm64-v8a
           cp native/build_tmp/libbyedpi_hook.so app/src/main/resources/lib/arm64-v8a/
 
-      - name: Build Extension (.rve)
+      - name: Build Extension (.mpe)
         run: |
           mkdir -p ext_build/classes app/src/main/resources/extensions
           ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
@@ -48,31 +48,22 @@ jobs:
             extensions/src/main/java/com/revanced/patches/youtube/network/dpi/ByeDpiNative.java
           "$D8_TOOL" --release --output app/src/main/resources/extensions/ \
             $(find ext_build/classes -name "*.class")
-          mv app/src/main/resources/extensions/classes.dex app/src/main/resources/extensions/extension.rve
+          mv app/src/main/resources/extensions/classes.dex app/src/main/resources/extensions/extension.mpe
 
-      - name: Build ReVanced Patch (.rvp)
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build Morphe Patch (.mpp)
         run: |
-          GH_URL="https://github.""com/ReVanced/revanced-patcher.git"
-          git clone --depth 1 "$GH_URL" revanced-patcher
-          sed -i 's/2.1.0/2.3.10/g' app/build.gradle.kts
-          echo 'tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach { compilerOptions.freeCompilerArgs.add("-Xskip-prerelease-check") }' >> app/build.gradle.kts
-          sed -i 's/includeBuild("revanced-patcher")/includeBuild("revanced-patcher") { dependencySubstitution { substitute(module("com.revanced:revanced-patcher")).using(project(":patcher")) } }/' settings.gradle.kts
-          grep -rq "package com.revanced.patcher" revanced-patcher || sed -i 's/com\.revanced\.patcher/app.revanced.patcher/g' app/src/main/kotlin/com/revanced/patches/youtube/network/dpi/ByeDpiBypassPatch.kt
-          chmod +x revanced-patcher/gradlew
-          ./revanced-patcher/gradlew :app:build --no-daemon \
-            -PgithubPackagesUsername="${{ github.actor }}" \
-            -PgithubPackagesPassword="${{ secrets.GITHUB_TOKEN }}"
+          GH_URL="https://github.""com/MorpheApp/morphe-patcher.git"
+          git clone --depth 1 "$GH_URL" morphe-patcher
+          chmod +x morphe-patcher/gradlew
+          ./morphe-patcher/gradlew :app:build --no-daemon
           D8_TOOL="$ANDROID_HOME/build-tools/34.0.0/d8"
-          mkdir -p rvp_out
-          cp app/build/libs/app-1.0.0.jar rvp_out/revanced-byedpi-patch.rvp
-          "$D8_TOOL" --release --output rvp_out/ app/build/libs/app-1.0.0.jar
-          cd rvp_out && zip -u revanced-byedpi-patch.rvp classes.dex
+          mkdir -p mpp_out
+          cp app/build/libs/app-1.0.0.jar mpp_out/morphe-byedpi-patch.mpp
+          "$D8_TOOL" --release --output mpp_out/ app/build/libs/app-1.0.0.jar
+          cd mpp_out && zip -u morphe-byedpi-patch.mpp classes.dex
 
       - name: Upload Patch Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: revanced-byedpi-patch
-          path: rvp_out/revanced-byedpi-patch.rvp
+          name: morphe-byedpi-patch
+          path: mpp_out/morphe-byedpi-patch.mpp
