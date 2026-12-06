@@ -6,26 +6,22 @@ pluginManagement {
     }
 }
 
-rootProject.name = "revanced-byedpi-patch"
+rootProject.name = "morphe-byedpi-patch"
 
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         google()
         mavenCentral()
-        maven {
-            val host = "maven.pkg." + "github.com"
-            url = uri("https://$host/revanced/registry")
-            credentials {
-                username = System.getenv("GITHUB_ACTOR") ?: ""
-                password = System.getenv("GITHUB_TOKEN") ?: ""
-            }
-        }
     }
 }
 
-if (file("revanced-patcher").exists()) {
-    includeBuild("revanced-patcher")
+if (file("morphe-patcher").exists()) {
+    includeBuild("morphe-patcher") {
+        dependencySubstitution {
+            substitute(module("app.morphe:morphe-patcher")).using(project(":patcher"))
+        }
+    }
 }
 
 include(":app")
