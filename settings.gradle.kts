@@ -2,6 +2,9 @@ pluginManagement {
     repositories {
         gradlePluginPortal()
         google()
+        maven {
+            url = uri("https://googleapis.com")
+        }
         mavenCentral()
         maven {
             val host = "maven.pkg." + "github.com"
@@ -14,12 +17,18 @@ pluginManagement {
     }
 }
 
+plugins {
+    id("app.revanced.patches") version "1.0.0-dev.7"
+}
+
 rootProject.name = "revanced-byedpi-patch"
 
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        maven {
+            url = uri("https://googleapis.com")
+        }
         mavenCentral()
         maven {
             val host = "maven.pkg." + "github.com"
