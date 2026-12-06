@@ -1,39 +1,40 @@
 package com.revanced.patches.youtube.network.dpi
 
-import app.revanced.patcher.extensions.InstructionExtensions.addInstruction
-import app.revanced.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.revanced.patcher.patch.BytecodePatchContext
-import app.revanced.patcher.patch.Option
-import app.revanced.patcher.patch.Patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.revanced.patcher.extensions.InstructionExtensions.addInstruction
+import com.revanced.patcher.extensions.InstructionExtensions.replaceInstruction
+import com.revanced.patcher.patch.bytecodePatch
 import java.io.File
 
 private const val EXTENSION_CLASS = "Lcom/revanced/patches/youtube/network/dpi/ByeDpiNative;"
 
 @Suppress("unused")
-val byeDpiBypassPatch: Patch<BytecodePatchContext> = object : Patch<BytecodePatchContext> {
-    override val name = "ByeDPI bypass"
-    override val description = "Integrates ByeDPI engine directly into YouTube process to bypass DPI without VpnService."
-    override val use = true
-    override val dependencies = emptySet<Patch<*>>()
-    override val compatiblePackages = mapOf(
-        "com.google.android.youtube" to setOf("19.47.53", "20.05.46", "20.51.39")
+val byeDpiBypassPatch = bytecodePatch(
+    name = "ByeDPI bypass",
+    description = "Integrates ByeDPI engine directly into YouTube process to bypass DPI without VpnService."
+) {
+    compatibleWith(
+        "com.google.android.youtube"(
+            "19.47.53",
+            "20.05.46",
+            "20.51.39"
+        )
     )
-    override val options = emptyMap<String, Option<*>>()
-    override val extensionInputStream = object {}.javaClass.getResourceAsStream("/extensions/extension.rve")
 
-    override fun execute(context: BytecodePatchContext) {
+    extendWith("extensions/extension.rve")
+
+    apply {
         var appHooked = false
         var quicPatchedCount = 0
 
-        context.classes.forEach { classDef ->
+        classDefs.forEach { classDef ->
             if (!appHooked && classDef.type.endsWith("YouTubeApplication;")) {
-                val mutableClass = context.proxy(classDef).mutableClass
+                val mutableClass = proxy(classDef).mutableClass
                 val onCreate = mutableClass.methods.find {
                     it.name == "onCreate" && it.parameters.isEmpty()
                 }
@@ -63,7 +64,7 @@ val byeDpiBypassPatch: Patch<BytecodePatchContext> = object : Patch<BytecodePatc
                         ) {
                             val invokeReg = (instruction as FiveRegisterInstruction).registerD
                             if ((prev as OneRegisterInstruction).registerA == invokeReg) {
-                                val mutableMethod = context.proxy(classDef).mutableClass.methods.first {
+                                val mutableMethod = proxy(classDef).mutableClass.methods.first {
                                     it.name == method.name &&
                                     it.parameterTypes == method.parameterTypes &&
                                     it.returnType == method.returnType
