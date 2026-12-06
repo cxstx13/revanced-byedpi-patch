@@ -17,16 +17,13 @@ val byeDpiNativeLibPatch = resourcePatch(
     name = "ByeDPI native library",
     description = "Embeds libbyedpi_hook.so into YouTube APK."
 ) {
-    compatibleWith(
-        "com.google.android.youtube"(
-            "19.47.53",
-            "20.05.46",
-            "20.40.45",
-            "20.51.39"
-        )
-    )
+    compatibility {
+        packageName("com.google.android.youtube") {
+            versions("19.47.53", "20.05.46", "20.40.45", "20.51.39")
+        }
+    }
 
-    apply {
+    execute {
         val stream = object {}.javaClass.getResourceAsStream("/lib/arm64-v8a/libbyedpi_hook.so")
             ?: throw Exception("Embedded libbyedpi_hook.so not found inside patch bundle!")
 
@@ -45,22 +42,19 @@ val byeDpiBypassPatch = bytecodePatch(
 ) {
     dependsOn(byeDpiNativeLibPatch)
 
-    compatibleWith(
-        "com.google.android.youtube"(
-            "19.47.53",
-            "20.05.46",
-            "20.40.45",
-            "20.51.39"
-        )
-    )
+    compatibility {
+        packageName("com.google.android.youtube") {
+            versions("19.47.53", "20.05.46", "20.40.45", "20.51.39")
+        }
+    }
 
     extendWith("extensions/extension.mpe")
 
-    apply {
+    execute {
         var appHooked = false
         var quicPatchedCount = 0
 
-        val classesSnapshot = classDefs.toList()
+        val classesSnapshot = classes.toList()
         val classMap = classesSnapshot.associateBy { it.type }
 
         val appSubclasses = classesSnapshot.filter { classDef ->
@@ -92,12 +86,10 @@ val byeDpiBypassPatch = bytecodePatch(
                 currentType != "Ljava/lang/Object;"
             ) {
                 val cls = classMap[currentType] ?: break
-                val hasOnCreate = cls.methods.any { it.name == "onCreate" && it.parameters.isEmpty() }
-                if (hasOnCreate) {
-                    val mutableClass = proxy(cls).mutableClass
-                    val onCreate = mutableClass.methods.first {
-                        it.name == "onCreate" && it.parameters.isEmpty()
-                    }
+                val onCreate = cls.methods.firstOrNull {
+                    it.name == "onCreate" && it.parameters.isEmpty()
+                }
+                if (onCreate != null) {
                     onCreate.addInstruction(
                         0,
                         "invoke-static {}, $EXTENSION_CLASS->start()V"
@@ -132,12 +124,7 @@ val byeDpiBypassPatch = bytecodePatch(
                         ) {
                             val invokeReg = (instruction as FiveRegisterInstruction).registerD
                             if ((prev as OneRegisterInstruction).registerA == invokeReg) {
-                                val mutableMethod = proxy(classDef).mutableClass.methods.first {
-                                    it.name == method.name &&
-                                    it.parameterTypes == method.parameterTypes &&
-                                    it.returnType == method.returnType
-                                }
-                                mutableMethod.replaceInstruction(
+                                method.replaceInstruction(
                                     index - 1,
                                     "const/4 v$invokeReg, 0x0"
                                 )
