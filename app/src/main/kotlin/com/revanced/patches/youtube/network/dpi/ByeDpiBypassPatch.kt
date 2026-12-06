@@ -2,7 +2,9 @@ package com.revanced.patches.youtube.network.dpi
 
 import app.revanced.patcher.extensions.InstructionExtensions.addInstruction
 import app.revanced.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.revanced.patcher.patch.bytecodePatch
+import app.revanced.patcher.patch.BytecodePatchContext
+import app.revanced.patcher.patch.Option
+import app.revanced.patcher.patch.Patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -14,27 +16,24 @@ import java.io.File
 private const val EXTENSION_CLASS = "Lcom/revanced/patches/youtube/network/dpi/ByeDpiNative;"
 
 @Suppress("unused")
-val byeDpiBypassPatch = bytecodePatch(
-    name = "ByeDPI bypass",
-    description = "Integrates ByeDPI engine directly into YouTube process to bypass DPI without VpnService."
-) {
-    compatibleWith(
-        "com.google.android.youtube"(
-            "19.47.53",
-            "20.05.46",
-            "20.51.39"
-        )
+val byeDpiBypassPatch: Patch<BytecodePatchContext> = object : Patch<BytecodePatchContext> {
+    override val name = "ByeDPI bypass"
+    override val description = "Integrates ByeDPI engine directly into YouTube process to bypass DPI without VpnService."
+    override val use = true
+    override val dependencies = emptySet<Patch<*>>()
+    override val compatiblePackages = mapOf(
+        "com.google.android.youtube" to setOf("19.47.53", "20.05.46", "20.51.39")
     )
+    override val options = emptyMap<String, Option<*>>()
+    override val extensionInputStream = object {}.javaClass.getResourceAsStream("/extensions/extension.rve")
 
-    extendWith("extensions/extension.rve")
-
-    apply {
+    override fun execute(context: BytecodePatchContext) {
         var appHooked = false
         var quicPatchedCount = 0
 
-        classDefs.forEach { classDef ->
+        context.classes.forEach { classDef ->
             if (!appHooked && classDef.type.endsWith("YouTubeApplication;")) {
-                val mutableClass = proxy(classDef).mutableClass
+                val mutableClass = context.proxy(classDef).mutableClass
                 val onCreate = mutableClass.methods.find {
                     it.name == "onCreate" && it.parameters.isEmpty()
                 }
@@ -64,7 +63,7 @@ val byeDpiBypassPatch = bytecodePatch(
                         ) {
                             val invokeReg = (instruction as FiveRegisterInstruction).registerD
                             if ((prev as OneRegisterInstruction).registerA == invokeReg) {
-                                val mutableMethod = proxy(classDef).mutableClass.methods.first {
+                                val mutableMethod = context.proxy(classDef).mutableClass.methods.first {
                                     it.name == method.name &&
                                     it.parameterTypes == method.parameterTypes &&
                                     it.returnType == method.returnType
