@@ -53,15 +53,20 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Build ReVanced Patch
+      - name: Build ReVanced Patch (.rvp)
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gradle :app:build --no-daemon
+          D8_TOOL="$ANDROID_HOME/build-tools/34.0.0/d8"
+          mkdir -p rvp_out
+          cp app/build/libs/app-1.0.0.jar rvp_out/revanced-byedpi-patch.rvp
+          "$D8_TOOL" --release --output rvp_out/ app/build/libs/app-1.0.0.jar
+          cd rvp_out && zip -u revanced-byedpi-patch.rvp classes.dex
 
       - name: Upload Patch Artifact
         uses: actions/upload-artifact@v4
         with:
           name: revanced-byedpi-patch
-          path: app/build/libs/*
+          path: rvp_out/revanced-byedpi-patch.rvp
