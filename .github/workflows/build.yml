@@ -13,10 +13,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 17 and 21
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: |
+            17
+            21
           distribution: 'temurin'
 
       - name: Install NDK and Build Tools
@@ -48,11 +50,6 @@ jobs:
             $(find ext_build/classes -name "*.class")
           mv app/src/main/resources/extensions/classes.dex app/src/main/resources/extensions/extension.rve
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.13'
-
       - name: Build ReVanced Patch (.rvp)
         env:
           GITHUB_ACTOR: ${{ github.actor }}
@@ -60,7 +57,8 @@ jobs:
         run: |
           GH_URL="https://github.""com/ReVanced/revanced-patcher.git"
           git clone --depth 1 "$GH_URL" revanced-patcher
-          gradle :app:build --no-daemon \
+          chmod +x revanced-patcher/gradlew
+          ./revanced-patcher/gradlew :app:build --no-daemon \
             -PgithubPackagesUsername="${{ github.actor }}" \
             -PgithubPackagesPassword="${{ secrets.GITHUB_TOKEN }}"
           D8_TOOL="$ANDROID_HOME/build-tools/34.0.0/d8"
@@ -74,4 +72,3 @@ jobs:
         with:
           name: revanced-byedpi-patch
           path: rvp_out/revanced-byedpi-patch.rvp
-
