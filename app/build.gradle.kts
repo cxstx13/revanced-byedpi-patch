@@ -5,13 +5,8 @@ plugins {
 group = "com.revanced.patches"
 version = "1.0.0"
 
-repositories {
-    google()
-    mavenCentral()
-}
-
 dependencies {
-    compileOnly("app.revanced:revanced-patcher:21.0.0")
+    compileOnly("app.revanced:revanced-patcher:21.0.0-dev.7")
     compileOnly("com.android.tools.smali:smali-dexlib2:3.0.8")
 }
 
