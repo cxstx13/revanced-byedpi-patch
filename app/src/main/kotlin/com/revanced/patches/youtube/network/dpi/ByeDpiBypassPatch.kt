@@ -4,7 +4,6 @@ import app.revanced.patcher.extensions.InstructionExtensions.addInstruction
 import app.revanced.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.revanced.patcher.patch.Patch
 import app.revanced.patcher.patch.bytecodePatch
-import app.revanced.patcher.patch.rawResourcePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -15,27 +14,12 @@ import java.io.File
 
 private const val EXTENSION_CLASS = "Lcom/revanced/patches/youtube/network/dpi/ByeDpiNative;"
 
-private val byeDpiNativeLibPatch = rawResourcePatch(
-    description = "Copies native libbyedpi_hook.so into YouTube APK."
-) {
-    execute {
-        val stream = object {}.javaClass.getResourceAsStream("/lib/arm64-v8a/libbyedpi_hook.so")
-            ?: throw Exception("Embedded libbyedpi_hook.so not found inside patch bundle!")
-        val targetDir = get("lib/arm64-v8a")
-        targetDir.mkdirs()
-        File(targetDir, "libbyedpi_hook.so").outputStream().use { out ->
-            stream.copyTo(out)
-        }
-    }
-}
-
 @Suppress("unused")
 val byeDpiBypassPatch: Patch<*> = bytecodePatch(
     name = "ByeDPI bypass",
-    description = "Integrates ByeDPI engine directly into YouTube process to bypass DPI without VpnService."
+    description = "Integrates ByeDPI engine directly into YouTube process to bypass DPI without VpnService.",
+    use = true
 ) {
-    dependsOn(byeDpiNativeLibPatch)
-
     compatibleWith(
         "com.google.android.youtube"(
             "19.47.53",
@@ -103,6 +87,20 @@ val byeDpiBypassPatch: Patch<*> = bytecodePatch(
         if (!appHooked) {
             throw Exception("Failed to find YouTubeApplication.onCreate()")
         }
+
+        // Копируем нативную библиотеку libbyedpi_hook.so в временную папку APK
+        val stream = object {}.javaClass.getResourceAsStream("/lib/arm64-v8a/libbyedpi_hook.so")
+            ?: throw Exception("Embedded libbyedpi_hook.so not found inside patch bundle!")
+        val apkRoot = File(System.getProperty("java.io.tmpdir") ?: ".").walkTopDown()
+            .firstOrNull { it.isDirectory && File(it, "AndroidManifest.xml").exists() }
+        if (apkRoot != null) {
+            val targetDir = File(apkRoot, "lib/arm64-v8a")
+            targetDir.mkdirs()
+            File(targetDir, "libbyedpi_hook.so").outputStream().use { out ->
+                stream.copyTo(out)
+            }
+        }
+
         println("ByeDPI Patch applied: QUIC disabled in $quicPatchedCount locations.")
     }
 }
