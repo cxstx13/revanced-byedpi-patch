@@ -6,7 +6,7 @@ group = "com.revanced.patches"
 version = "1.0.0"
 
 dependencies {
-    compileOnly("app.revanced:revanced-patcher:21.1.0-dev.5")
+    compileOnly("com.revanced:revanced-patcher:22.+")
     compileOnly("com.android.tools.smali:smali-dexlib2:3.0.8")
 }
 
