@@ -15,16 +15,21 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION_CLASS = "Lcom/revanced/patches/youtube/network/dpi/ByeDpiNative;"
 
-private val YOUTUBE_COMPATIBILITY = Compatibility(
+private val YOUTUBE_ORIG_COMPAT = Compatibility(
     name = "YouTube",
     packageName = "com.google.android.youtube"
+)
+
+private val YOUTUBE_MORPHE_COMPAT = Compatibility(
+    name = "YouTube Morphe",
+    packageName = "app.morphe.android.youtube"
 )
 
 val byeDpiNativeLibPatch = resourcePatch(
     name = "ByeDPI native library",
     description = "Embeds libbyedpi_hook.so into YouTube APK."
 ) {
-    compatibleWith(YOUTUBE_COMPATIBILITY)
+    compatibleWith(YOUTUBE_ORIG_COMPAT, YOUTUBE_MORPHE_COMPAT)
 
     execute {
         val stream = object {}.javaClass.getResourceAsStream("/lib/arm64-v8a/libbyedpi_hook.so")
@@ -45,7 +50,7 @@ val byeDpiBypassPatch = bytecodePatch(
 ) {
     dependsOn(byeDpiNativeLibPatch)
 
-    compatibleWith(YOUTUBE_COMPATIBILITY)
+    compatibleWith(YOUTUBE_ORIG_COMPAT, YOUTUBE_MORPHE_COMPAT)
 
     extendWith("extensions/extension.mpe")
 
