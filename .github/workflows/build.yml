@@ -58,6 +58,7 @@ jobs:
           GH_URL="https://github.""com/ReVanced/revanced-patcher.git"
           git clone --depth 1 "$GH_URL" revanced-patcher
           sed -i 's/2.1.0/2.3.10/g' app/build.gradle.kts
+          echo 'tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach { compilerOptions.freeCompilerArgs.add("-Xskip-prerelease-check") }' >> app/build.gradle.kts
           sed -i 's/includeBuild("revanced-patcher")/includeBuild("revanced-patcher") { dependencySubstitution { substitute(module("com.revanced:revanced-patcher")).using(project(":patcher")) } }/' settings.gradle.kts
           grep -rq "package com.revanced.patcher" revanced-patcher || sed -i 's/com\.revanced\.patcher/app.revanced.patcher/g' app/src/main/kotlin/com/revanced/patches/youtube/network/dpi/ByeDpiBypassPatch.kt
           chmod +x revanced-patcher/gradlew
@@ -75,5 +76,3 @@ jobs:
         with:
           name: revanced-byedpi-patch
           path: rvp_out/revanced-byedpi-patch.rvp
-
-
