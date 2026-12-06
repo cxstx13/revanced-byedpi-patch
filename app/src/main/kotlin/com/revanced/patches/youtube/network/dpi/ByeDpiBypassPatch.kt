@@ -2,9 +2,11 @@ package com.revanced.patches.youtube.network.dpi
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -13,15 +15,16 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION_CLASS = "Lcom/revanced/patches/youtube/network/dpi/ByeDpiNative;"
 
+private val YOUTUBE_COMPATIBILITY = Compatibility(
+    name = "YouTube",
+    packageName = "com.google.android.youtube"
+)
+
 val byeDpiNativeLibPatch = resourcePatch(
     name = "ByeDPI native library",
     description = "Embeds libbyedpi_hook.so into YouTube APK."
 ) {
-    compatibility {
-        packageName("com.google.android.youtube") {
-            versions("19.47.53", "20.05.46", "20.40.45", "20.51.39")
-        }
-    }
+    compatibleWith(YOUTUBE_COMPATIBILITY)
 
     execute {
         val stream = object {}.javaClass.getResourceAsStream("/lib/arm64-v8a/libbyedpi_hook.so")
@@ -42,11 +45,7 @@ val byeDpiBypassPatch = bytecodePatch(
 ) {
     dependsOn(byeDpiNativeLibPatch)
 
-    compatibility {
-        packageName("com.google.android.youtube") {
-            versions("19.47.53", "20.05.46", "20.40.45", "20.51.39")
-        }
-    }
+    compatibleWith(YOUTUBE_COMPATIBILITY)
 
     extendWith("extensions/extension.mpe")
 
@@ -54,7 +53,10 @@ val byeDpiBypassPatch = bytecodePatch(
         var appHooked = false
         var quicPatchedCount = 0
 
-        val classesSnapshot = classes.toList()
+        val classesSnapshot = mutableListOf<ClassDef>()
+        classDefForEach { classDef ->
+            classesSnapshot.add(classDef)
+        }
         val classMap = classesSnapshot.associateBy { it.type }
 
         val appSubclasses = classesSnapshot.filter { classDef ->
@@ -86,10 +88,12 @@ val byeDpiBypassPatch = bytecodePatch(
                 currentType != "Ljava/lang/Object;"
             ) {
                 val cls = classMap[currentType] ?: break
-                val onCreate = cls.methods.firstOrNull {
-                    it.name == "onCreate" && it.parameters.isEmpty()
-                }
-                if (onCreate != null) {
+                val hasOnCreate = cls.methods.any { it.name == "onCreate" && it.parameters.isEmpty() }
+                if (hasOnCreate) {
+                    val mutableClass = mutableClassDefBy(cls)
+                    val onCreate = mutableClass.methods.first {
+                        it.name == "onCreate" && it.parameters.isEmpty()
+                    }
                     onCreate.addInstruction(
                         0,
                         "invoke-static {}, $EXTENSION_CLASS->start()V"
@@ -124,7 +128,12 @@ val byeDpiBypassPatch = bytecodePatch(
                         ) {
                             val invokeReg = (instruction as FiveRegisterInstruction).registerD
                             if ((prev as OneRegisterInstruction).registerA == invokeReg) {
-                                method.replaceInstruction(
+                                val mutableMethod = mutableClassDefBy(classDef).methods.first {
+                                    it.name == method.name &&
+                                    it.parameterTypes == method.parameterTypes &&
+                                    it.returnType == method.returnType
+                                }
+                                mutableMethod.replaceInstruction(
                                     index - 1,
                                     "const/4 v$invokeReg, 0x0"
                                 )
