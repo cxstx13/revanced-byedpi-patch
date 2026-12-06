@@ -24,6 +24,7 @@ plugins {
 rootProject.name = "revanced-byedpi-patch"
 
 dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         google()
         maven {
