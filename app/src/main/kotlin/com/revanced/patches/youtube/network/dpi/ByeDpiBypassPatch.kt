@@ -45,7 +45,10 @@ val byeDpiBypassPatch = bytecodePatch(
         var appHooked = false
         var quicPatchedCount = 0
 
-        classDefs.forEach { classDef ->
+        // Делаем снимок списка классов, чтобы proxy(classDef) не вызывал ConcurrentModificationException
+        val classesSnapshot = classDefs.toList()
+
+        classesSnapshot.forEach { classDef ->
             if (!appHooked && classDef.type.endsWith("YouTubeApplication;")) {
                 val mutableClass = proxy(classDef).mutableClass
                 val onCreate = mutableClass.methods.find {
@@ -60,10 +63,10 @@ val byeDpiBypassPatch = bytecodePatch(
                 }
             }
 
-            classDef.methods.forEach { method ->
+            classDef.methods.toList().forEach { method ->
                 val impl = method.implementation ?: return@forEach
                 var prevInst: Instruction? = null
-                impl.instructions.forEachIndexed { index, instruction ->
+                impl.instructions.toList().forEachIndexed { index, instruction ->
                     if (instruction.opcode == Opcode.INVOKE_VIRTUAL ||
                         instruction.opcode == Opcode.INVOKE_INTERFACE
                     ) {
