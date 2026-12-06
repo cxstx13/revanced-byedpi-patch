@@ -2,6 +2,7 @@ package com.revanced.patches.youtube.network.dpi
 
 import app.revanced.patcher.extensions.InstructionExtensions.addInstruction
 import app.revanced.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.revanced.patcher.patch.Patch
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.patch.rawResourcePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -14,7 +15,7 @@ import java.io.File
 
 private const val EXTENSION_CLASS = "Lcom/revanced/patches/youtube/network/dpi/ByeDpiNative;"
 
-val byeDpiNativeLibPatch = rawResourcePatch(
+private val byeDpiNativeLibPatch = rawResourcePatch(
     description = "Copies native libbyedpi_hook.so into YouTube APK."
 ) {
     execute {
@@ -29,7 +30,7 @@ val byeDpiNativeLibPatch = rawResourcePatch(
 }
 
 @Suppress("unused")
-val byeDpiBypassPatch = bytecodePatch(
+val byeDpiBypassPatch: Patch<*> = bytecodePatch(
     name = "ByeDPI bypass",
     description = "Integrates ByeDPI engine directly into YouTube process to bypass DPI without VpnService."
 ) {
