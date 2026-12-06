@@ -17,6 +17,10 @@ private const val EXTENSION_CLASS = "Lcom/revanced/patches/youtube/network/dpi/B
 val byeDpiNativeLibPatch = rawResourcePatch(
     description = "Copies native libbyedpi_hook.so into YouTube APK."
 ) {
+    compatibleWith(
+        "com.google.android.youtube"()
+    )
+
     apply {
         val stream = object {}.javaClass.getResourceAsStream("/lib/arm64-v8a/libbyedpi_hook.so")
             ?: throw Exception("Embedded libbyedpi_hook.so not found inside patch bundle!")
@@ -45,7 +49,6 @@ val byeDpiBypassPatch = bytecodePatch(
         var appHooked = false
         var quicPatchedCount = 0
 
-        // Делаем снимок списка классов, чтобы proxy(classDef) не вызывал ConcurrentModificationException
         val classesSnapshot = classDefs.toList()
 
         classesSnapshot.forEach { classDef ->
