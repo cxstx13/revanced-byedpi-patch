@@ -6,6 +6,7 @@ import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.patch.rawResourcePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -66,22 +67,21 @@ val byeDpiBypassPatch = bytecodePatch(
 
             classDef.methods.forEach { method ->
                 val impl = method.implementation ?: return@forEach
-                val instructions = impl.instructions.toList()
-                instructions.forEachIndexed { index, instruction ->
+                var prevInst: Instruction? = null
+                impl.instructions.forEachIndexed { index, instruction ->
                     if (instruction.opcode == Opcode.INVOKE_VIRTUAL ||
                         instruction.opcode == Opcode.INVOKE_INTERFACE
                     ) {
                         val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                        val prev = prevInst
                         if (ref != null &&
                             ref.name == "enableQuic" &&
                             ref.parameterTypes == listOf("Z") &&
-                            index > 0
+                            prev != null &&
+                            prev.opcode == Opcode.CONST_4
                         ) {
                             val invokeReg = (instruction as FiveRegisterInstruction).registerD
-                            val prevInst = instructions[index - 1]
-                            if (prevInst.opcode == Opcode.CONST_4 &&
-                                (prevInst as OneRegisterInstruction).registerA == invokeReg
-                            ) {
+                            if ((prev as OneRegisterInstruction).registerA == invokeReg) {
                                 val mutableMethod = proxy(classDef).mutableClass.methods.first {
                                     it.name == method.name &&
                                     it.parameterTypes == method.parameterTypes &&
@@ -95,6 +95,7 @@ val byeDpiBypassPatch = bytecodePatch(
                             }
                         }
                     }
+                    prevInst = instruction
                 }
             }
         }
