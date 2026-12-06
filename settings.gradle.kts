@@ -3,18 +3,6 @@ pluginManagement {
         gradlePluginPortal()
         google()
         mavenCentral()
-        maven {
-            val rvHost = "maven.revanced." + "app"
-            url = uri("https://$rvHost")
-        }
-        maven {
-            val host = "maven.pkg." + "github.com"
-            url = uri("https://$host/revanced/registry")
-            credentials {
-                username = System.getenv("GITHUB_ACTOR") ?: ""
-                password = System.getenv("GITHUB_TOKEN") ?: ""
-            }
-        }
     }
 }
 
@@ -26,10 +14,6 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven {
-            val rvHost = "maven.revanced." + "app"
-            url = uri("https://$rvHost")
-        }
-        maven {
             val host = "maven.pkg." + "github.com"
             url = uri("https://$host/revanced/registry")
             credentials {
@@ -38,6 +22,10 @@ dependencyResolutionManagement {
             }
         }
     }
+}
+
+if (file("revanced-patcher").exists()) {
+    includeBuild("revanced-patcher")
 }
 
 include(":app")
