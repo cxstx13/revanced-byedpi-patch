@@ -58,6 +58,8 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          GH_URL="https://github.""com/ReVanced/revanced-patcher.git"
+          git clone --depth 1 "$GH_URL" revanced-patcher
           gradle :app:build --no-daemon
           D8_TOOL="$ANDROID_HOME/build-tools/34.0.0/d8"
           mkdir -p rvp_out
