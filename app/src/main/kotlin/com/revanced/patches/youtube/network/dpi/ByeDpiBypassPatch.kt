@@ -18,13 +18,12 @@ val byeDpiNativeLibPatch = rawResourcePatch(
     description = "Copies native libbyedpi_hook.so into YouTube APK."
 ) {
     execute {
-        val soFile = File("native/build/arm64-v8a/libbyedpi_hook.so")
-        if (soFile.exists()) {
-            val targetDir = get("lib/arm64-v8a")
-            targetDir.mkdirs()
-            soFile.copyTo(File(targetDir, "libbyedpi_hook.so"), overwrite = true)
-        } else {
-            println("WARNING: libbyedpi_hook.so not found at ${soFile.absolutePath}")
+        val stream = object {}.javaClass.getResourceAsStream("/lib/arm64-v8a/libbyedpi_hook.so")
+            ?: throw Exception("Embedded libbyedpi_hook.so not found inside patch bundle!")
+        val targetDir = get("lib/arm64-v8a")
+        targetDir.mkdirs()
+        File(targetDir, "libbyedpi_hook.so").outputStream().use { out ->
+            stream.copyTo(out)
         }
     }
 }
