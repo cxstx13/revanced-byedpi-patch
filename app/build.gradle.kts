@@ -1,6 +1,5 @@
 plugins {
     kotlin("jvm")
-    id("app.revanced.patches")
 }
 
 group = "com.revanced.patches"
