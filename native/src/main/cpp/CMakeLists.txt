@@ -38,6 +38,7 @@ target_include_directories(shadowhook_lib PUBLIC
     "${SH_CPP}/common"
     "${SH_CPP}/arch/arm64"
     "${SH_CPP}/third_party/xdl"
+    "${SH_CPP}/third_party/bsd"
 )
 
 # 2. Скачиваем исходники ByeDPI и исключаем Windows-файлы
@@ -57,7 +58,6 @@ list(FILTER BYEDPI_SRC EXCLUDE REGEX ".*win_.*\\.c$")
 
 add_library(byedpi_lib STATIC ${BYEDPI_SRC})
 target_include_directories(byedpi_lib PUBLIC "${byedpi_SOURCE_DIR}")
-target_compile_definitions(byedpi_lib PRIVATE _GNU_SOURCE)
 
 # 3. Собираем финальную библиотеку libbyedpi_hook.so
 add_library(${CMAKE_PROJECT_NAME} SHARED
