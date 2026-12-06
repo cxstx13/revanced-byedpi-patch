@@ -19,7 +19,12 @@ val byeDpiBypassPatch = bytecodePatch(
     description = "Integrates ByeDPI engine directly into YouTube process to bypass DPI without VpnService."
 ) {
     compatibleWith(
-        "com.google.android.youtube"()
+        "com.google.android.youtube"(
+            "19.47.53",
+            "20.05.46",
+            "20.40.45",
+            "20.51.39"
+        )
     )
 
     extendWith("extensions/extension.rve")
