@@ -66,7 +66,8 @@ val byeDpiBypassPatch = bytecodePatch(
 
             classDef.methods.forEach { method ->
                 val impl = method.implementation ?: return@forEach
-                impl.instructions.forEachIndexed { index, instruction ->
+                val instructions = impl.instructions.toList()
+                instructions.forEachIndexed { index, instruction ->
                     if (instruction.opcode == Opcode.INVOKE_VIRTUAL ||
                         instruction.opcode == Opcode.INVOKE_INTERFACE
                     ) {
@@ -77,7 +78,7 @@ val byeDpiBypassPatch = bytecodePatch(
                             index > 0
                         ) {
                             val invokeReg = (instruction as FiveRegisterInstruction).registerD
-                            val prevInst = impl.instructions[index - 1]
+                            val prevInst = instructions[index - 1]
                             if (prevInst.opcode == Opcode.CONST_4 &&
                                 (prevInst as OneRegisterInstruction).registerA == invokeReg
                             ) {
