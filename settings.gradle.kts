@@ -4,6 +4,10 @@ pluginManagement {
         google()
         mavenCentral()
         maven {
+            val rvHost = "maven.revanced." + "app"
+            url = uri("https://$rvHost")
+        }
+        maven {
             val host = "maven.pkg." + "github.com"
             url = uri("https://$host/revanced/registry")
             credentials {
@@ -14,14 +18,6 @@ pluginManagement {
     }
 }
 
-plugins {
-    id("app.revanced.patches") version "1.0.0-dev.7"
-}
-
-settings {
-    patchesProjectPath = "app"
-}
-
 rootProject.name = "revanced-byedpi-patch"
 
 dependencyResolutionManagement {
@@ -29,6 +25,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven {
+            val rvHost = "maven.revanced." + "app"
+            url = uri("https://$rvHost")
+        }
         maven {
             val host = "maven.pkg." + "github.com"
             url = uri("https://$host/revanced/registry")
