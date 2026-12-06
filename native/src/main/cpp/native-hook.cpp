@@ -5,8 +5,8 @@
 #include <unistd.h>
 #include <errno.h>
 #include <poll.h>
-#include <dlfcn.h>
 #include <string.h>
+#include <atomic>
 #include <android/log.h>
 #include <shadowhook.h>
 
@@ -14,8 +14,11 @@
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO,  LOG_TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
+extern "C" int is_byedpi_thread(void);
+
 typedef int (*connect_t)(int, const struct sockaddr *, socklen_t);
 static connect_t orig_connect = nullptr;
+static std::atomic<bool> g_bypass_enabled{true};
 
 static int send_all(int fd, const void *buf, size_t n) {
     const uint8_t *p = (const uint8_t *)buf;
@@ -104,14 +107,25 @@ static inline uint16_t port_of(const struct sockaddr *a) {
         : ntohs(((const struct sockaddr_in6 *)a)->sin6_port);
 }
 
-static int my_connect(int fd, const struct sockaddr *addr, socklen_t addrlen) {
-    void *ra = __builtin_return_address(0);
-    Dl_info info;
-    bool from_cronet = ra && dladdr(ra, &info) && info.dli_fname
-                       && strstr(info.dli_fname, "cronet");
+static bool is_loopback_addr(const struct sockaddr *a) {
+    if (a->sa_family == AF_INET) {
+        uint32_t ip = ntohl(((const struct sockaddr_in *)a)->sin_addr.s_addr);
+        return (ip >> 24) == 127;
+    } else if (a->sa_family == AF_INET6) {
+        const uint8_t *b = ((const struct sockaddr_in6 *)a)->sin6_addr.s6_addr;
+        for (int i = 0; i < 15; i++) if (b[i] != 0) return false;
+        return b[15] == 1;
+    }
+    return false;
+}
 
-    if (from_cronet && addr &&
-        (addr->sa_family == AF_INET || addr->sa_family == AF_INET6)) {
+static int my_connect(int fd, const struct sockaddr *addr, socklen_t addrlen) {
+    /* Не перехватываем исходящие соединения самого движка ByeDPI и локальные сокеты */
+    if (!g_bypass_enabled.load() || is_byedpi_thread() || !addr || is_loopback_addr(addr)) {
+        return orig_connect(fd, addr, addrlen);
+    }
+
+    if (addr->sa_family == AF_INET || addr->sa_family == AF_INET6) {
         uint16_t port = port_of(addr);
         if (port == 80 || port == 443) {
             struct sockaddr_in proxy;
@@ -129,7 +143,6 @@ static int my_connect(int fd, const struct sockaddr *addr, socklen_t addrlen) {
                     return orig_connect(fd, addr, addrlen);
                 }
                 if (socks5_handshake(fd, addr) == 0) {
-                    LOGI("Redirected port %u via local ByeDPI SOCKS5", port);
                     errno = 0;
                     return 0;
                 }
@@ -141,8 +154,14 @@ static int my_connect(int fd, const struct sockaddr *addr, socklen_t addrlen) {
     return orig_connect(fd, addr, addrlen);
 }
 
+extern "C" JNIEXPORT void JNICALL
+Java_com_revanced_patches_youtube_network_dpi_ByeDpiNative_setEnabled(JNIEnv *, jclass, jboolean enabled) {
+    g_bypass_enabled.store(enabled == JNI_TRUE);
+    LOGI("ByeDPI bypass enabled = %d", enabled == JNI_TRUE ? 1 : 0);
+}
+
 extern "C" JNIEXPORT jint JNICALL
-Java_com_revanced_patches_youtube_network_dpi_ByeDpiNative_initHooks(JNIEnv *, jobject) {
+Java_com_revanced_patches_youtube_network_dpi_ByeDpiNative_initHooks(JNIEnv *, jclass) {
     int ret = shadowhook_init(SHADOWHOOK_MODE_UNIQUE, false);
     if (ret != 0) {
         LOGE("shadowhook_init failed: %d", ret);
@@ -156,6 +175,6 @@ Java_com_revanced_patches_youtube_network_dpi_ByeDpiNative_initHooks(JNIEnv *, j
         return -2;
     }
 
-    LOGI("connect hook installed successfully");
+    LOGI("connect hook installed successfully (universal mode)");
     return 0;
 }
