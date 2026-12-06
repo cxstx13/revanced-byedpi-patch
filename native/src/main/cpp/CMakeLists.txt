@@ -39,6 +39,7 @@ target_include_directories(shadowhook_lib PUBLIC
     "${SH_CPP}/arch/arm64"
     "${SH_CPP}/third_party/xdl"
     "${SH_CPP}/third_party/bsd"
+    "${SH_CPP}/third_party/lss"
 )
 
 # 2. Скачиваем исходники ByeDPI и исключаем Windows-файлы
@@ -74,3 +75,4 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 )
 
 target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -Wl,--wrap=exit)
+
