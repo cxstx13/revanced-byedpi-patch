@@ -1,16 +1,15 @@
 package com.revanced.patches.youtube.network.dpi
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.revanced.patcher.extensions.InstructionExtensions.addInstruction
-import com.revanced.patcher.extensions.InstructionExtensions.replaceInstruction
-import com.revanced.patcher.patch.bytecodePatch
-import com.revanced.patcher.patch.resourcePatch
-import java.io.File
 
 private const val EXTENSION_CLASS = "Lcom/revanced/patches/youtube/network/dpi/ByeDpiNative;"
 
@@ -36,7 +35,6 @@ val byeDpiNativeLibPatch = resourcePatch(
         targetFile.outputStream().use { out ->
             stream.copyTo(out)
         }
-        println("ByeDPI Patch: Successfully copied libbyedpi_hook.so to ${targetFile.absolutePath}")
     }
 }
 
@@ -56,7 +54,7 @@ val byeDpiBypassPatch = bytecodePatch(
         )
     )
 
-    extendWith("extensions/extension.rve")
+    extendWith("extensions/extension.mpe")
 
     apply {
         var appHooked = false
@@ -65,7 +63,6 @@ val byeDpiBypassPatch = bytecodePatch(
         val classesSnapshot = classDefs.toList()
         val classMap = classesSnapshot.associateBy { it.type }
 
-        // 1. Находим все классы в APK, наследующие android.app.Application (включая обфусцированные R8)
         val appSubclasses = classesSnapshot.filter { classDef ->
             var parent = classDef.superclass
             var depth = 0
@@ -84,13 +81,11 @@ val byeDpiBypassPatch = bytecodePatch(
             isApp
         }
 
-        // Выбираем листовой (финальный) класс Application — у него нет наследников в APK
         val allSuperclasses = classesSnapshot.mapNotNull { it.superclass }.toSet()
         val leafApps = appSubclasses.filter { it.type !in allSuperclasses }
         val targetCandidates = (leafApps + appSubclasses).distinct()
 
         for (candidate in targetCandidates) {
-            // Ищем onCreate() в самом кандидате или поднимаемся вверх по его родителям
             var currentType: String? = candidate.type
             while (currentType != null &&
                 currentType != "Landroid/app/Application;" &&
@@ -108,7 +103,6 @@ val byeDpiBypassPatch = bytecodePatch(
                         "invoke-static {}, $EXTENSION_CLASS->start()V"
                     )
                     appHooked = true
-                    println("ByeDPI Patch: Hooked onCreate() in ${cls.type} (leaf: ${candidate.type})")
                     break
                 }
                 currentType = cls.superclass
@@ -117,10 +111,9 @@ val byeDpiBypassPatch = bytecodePatch(
         }
 
         if (!appHooked) {
-            throw Exception("Failed to find any Application.onCreate() among ${appSubclasses.size} subclasses!")
+            throw Exception("Failed to find Application.onCreate()")
         }
 
-        // 2. Отключаем QUIC в Cronet
         classesSnapshot.forEach { classDef ->
             classDef.methods.toList().forEach { method ->
                 val impl = method.implementation ?: return@forEach
