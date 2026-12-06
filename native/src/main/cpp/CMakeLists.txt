@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(byedpi_hook C CXX)
+project(byedpi_hook C CXX ASM)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_C_STANDARD 11)
@@ -10,7 +10,7 @@ include(FetchContent)
 set(GH_BASE "https://github.")
 string(APPEND GH_BASE "com/")
 
-# 1. Скачиваем только C/C++ исходники ShadowHook
+# 1. Скачиваем исходники ShadowHook
 FetchContent_Declare(
     shadowhook
     GIT_REPOSITORY "${GH_BASE}bytedance/android-inline-hook.git"
@@ -22,23 +22,25 @@ if(NOT shadowhook_POPULATED)
     FetchContent_Populate(shadowhook)
 endif()
 
+set(SH_CPP "${shadowhook_SOURCE_DIR}/shadowhook/src/main/cpp")
 file(GLOB SHADOWHOOK_SRC
-    "${shadowhook_SOURCE_DIR}/shadowhook/src/main/cpp/*.c"
-    "${shadowhook_SOURCE_DIR}/shadowhook/src/main/cpp/arch/arm64/*.c"
-    "${shadowhook_SOURCE_DIR}/shadowhook/src/main/cpp/common/*.c"
-    "${shadowhook_SOURCE_DIR}/shadowhook/src/main/cpp/third_party/xdl/*.c"
+    "${SH_CPP}/*.c"
+    "${SH_CPP}/arch/arm64/*.c"
+    "${SH_CPP}/arch/arm64/*.S"
+    "${SH_CPP}/common/*.c"
+    "${SH_CPP}/third_party/xdl/*.c"
 )
 
 add_library(shadowhook_lib STATIC ${SHADOWHOOK_SRC})
 target_include_directories(shadowhook_lib PUBLIC
-    "${shadowhook_SOURCE_DIR}/shadowhook/src/main/cpp/include"
-    "${shadowhook_SOURCE_DIR}/shadowhook/src/main/cpp"
-    "${shadowhook_SOURCE_DIR}/shadowhook/src/main/cpp/common"
-    "${shadowhook_SOURCE_DIR}/shadowhook/src/main/cpp/arch/arm64"
-    "${shadowhook_SOURCE_DIR}/shadowhook/src/main/cpp/third_party/xdl"
+    "${SH_CPP}/include"
+    "${SH_CPP}"
+    "${SH_CPP}/common"
+    "${SH_CPP}/arch/arm64"
+    "${SH_CPP}/third_party/xdl"
 )
 
-# 2. Скачиваем исходники ByeDPI
+# 2. Скачиваем исходники ByeDPI и исключаем Windows-файлы
 FetchContent_Declare(
     byedpi
     GIT_REPOSITORY "${GH_BASE}hufrea/byedpi.git"
@@ -51,6 +53,7 @@ if(NOT byedpi_POPULATED)
 endif()
 
 file(GLOB BYEDPI_SRC "${byedpi_SOURCE_DIR}/*.c")
+list(FILTER BYEDPI_SRC EXCLUDE REGEX ".*win_.*\\.c$")
 
 add_library(byedpi_lib STATIC ${BYEDPI_SRC})
 target_include_directories(byedpi_lib PUBLIC "${byedpi_SOURCE_DIR}")
