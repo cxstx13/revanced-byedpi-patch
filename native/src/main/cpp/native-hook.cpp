@@ -86,7 +86,7 @@ static int socks5_handshake(int fd, const struct sockaddr *target) {
         const struct sockaddr_in6 *sa = (const struct sockaddr_in6 *)target;
         req[3] = 0x04;
         memcpy(req + 4, sa->sin6_addr.s6_addr, 16);
-        memcpy(req + 20, &sa->sin6_port, 2);
+        memcpy(req + 20, &sa->sin_port, 2);
         reqlen = 22;
     } else {
         return -1;
@@ -120,7 +120,6 @@ static bool is_loopback_addr(const struct sockaddr *a) {
 }
 
 static int my_connect(int fd, const struct sockaddr *addr, socklen_t addrlen) {
-    /* Не перехватываем исходящие соединения самого движка ByeDPI и локальные сокеты */
     if (!g_bypass_enabled.load() || is_byedpi_thread() || !addr || is_loopback_addr(addr)) {
         return orig_connect(fd, addr, addrlen);
     }
@@ -131,7 +130,7 @@ static int my_connect(int fd, const struct sockaddr *addr, socklen_t addrlen) {
             struct sockaddr_in proxy;
             memset(&proxy, 0, sizeof(proxy));
             proxy.sin_family = AF_INET;
-            proxy.sin_port = htons(1080);
+            proxy.sin_port = htons(18080);
             inet_pton(AF_INET, "127.0.0.1", &proxy.sin_addr);
 
             int rc = orig_connect(fd, (struct sockaddr *)&proxy, sizeof(proxy));
@@ -175,6 +174,6 @@ Java_com_revanced_patches_youtube_network_dpi_ByeDpiNative_initHooks(JNIEnv *, j
         return -2;
     }
 
-    LOGI("connect hook installed successfully (universal mode)");
+    LOGI("connect hook installed successfully (universal mode, port 18080)");
     return 0;
 }
