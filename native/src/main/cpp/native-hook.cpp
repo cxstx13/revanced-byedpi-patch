@@ -86,7 +86,7 @@ static int socks5_handshake(int fd, const struct sockaddr *target) {
         const struct sockaddr_in6 *sa = (const struct sockaddr_in6 *)target;
         req[3] = 0x04;
         memcpy(req + 4, sa->sin6_addr.s6_addr, 16);
-        memcpy(req + 20, &sa->sin_port, 2);
+        memcpy(req + 20, &sa->sin6_port, 2);
         reqlen = 22;
     } else {
         return -1;
