@@ -15,10 +15,8 @@
 
 extern int main(int argc, char *argv[]);
 
-/* Флаг и ID потока движка, чтобы отличать исходящие сокеты самого ByeDPI от сокетов YouTube */
 static pthread_t g_byedpi_tid = 0;
 static volatile int g_byedpi_running = 0;
-static char *g_custom_args = NULL;
 
 int is_byedpi_thread(void) {
     return g_byedpi_running && pthread_equal(pthread_self(), g_byedpi_tid);
@@ -30,7 +28,6 @@ static void *byedpi_thread(void *arg) {
     g_byedpi_running = 1;
 
     optind = 1;
-    /* Сброс внутренних переменных getopt (важно для повторного запуска) */
 #ifdef __GLIBC__
     optind = 0;
 #endif
@@ -41,7 +38,7 @@ static void *byedpi_thread(void *arg) {
     argv[argc++] = "-i";
     argv[argc++] = "127.0.0.1";
     argv[argc++] = "-p";
-    argv[argc++] = "1080";
+    argv[argc++] = "18080";
 
     if (args_copy != NULL && args_copy[0] != '\0') {
         char *saveptr = NULL;
@@ -53,7 +50,7 @@ static void *byedpi_thread(void *arg) {
     }
     argv[argc] = NULL;
 
-    LOGI("starting ByeDPI SOCKS5 engine on 127.0.0.1:1080 with %d args", argc);
+    LOGI("starting ByeDPI SOCKS5 engine on 127.0.0.1:18080 with %d args", argc);
     main(argc, argv);
 
     LOGE("ByeDPI main returned unexpectedly");
@@ -87,7 +84,6 @@ Java_com_revanced_patches_youtube_network_dpi_ByeDpiNative_initByeDPIWithArgs(
     pthread_detach(tid);
 }
 
-/* Обратная совместимость со старым вызовом без аргументов */
 __attribute__((visibility("default")))
 JNIEXPORT void JNICALL
 Java_com_revanced_patches_youtube_network_dpi_ByeDpiNative_initByeDPI(JNIEnv *env, jclass clazz) {
